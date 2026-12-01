@@ -1,0 +1,92 @@
+---
+title: "Documentation in an Agentic World"
+date: 2026-12-01
+categories:
+ - AI
+tags:
+ - agentic-coding
+ - documentation
+---
+
+Back in 2019, I wrote [a post about the types of documentation you need](/posts/2019/2019-02-12-documenting-opensource-projects.html) in an open-source project.  A lot has changed since then, and I think it's time to revisit the topic.  
+
+![Documentation in an Agentic World](/assets/images/2026/Dec01-banner.jpg)
+
+I maintain a couple of open-source projects, so I have web analytics on what gets read and what doesn't. Across the sites I maintain, I gathered the following data for the last 30 days (based on the `User-Agent` header, which is not perfect, but it's a good start):
+
+- 500K requests came from Claude Code.
+- 100K requests came from OpenCode.
+- Just 5K requests came from humans (really, anything I could not attribute to an agent or bot).
+
+This got me thinking about how documentation should be written in an agentic world. You still have to support humans, but they are no longer the primary audience.  Agents are now the primary consumers of documentation, and they have different needs than humans.
+
+## Caveats on the numbers
+
+Before I get too much further, I should point out that these numbers are not necessarily representative of the entire open-source ecosystem.  For my analysis:
+
+- **Requests are not readers.** One human reads a handful of pages. One agent task can fetch dozens, with little caching between sessions, plenty of retries, and guessed URLs. If a typical agent session makes 20–50 fetches, 500K requests is roughly 10–25K sessions. That is still more than 5K humans, but not 100:1.
+
+- **Agent traffic is human traffic by proxy.** Claude Code and OpenCode run on a person's machine at that person's request. The humans haven't left. They've delegated reading, and my analytics can no longer see them.
+
+- **I'm measuring fetches, not usefulness.** I still need to check the 404 rate, how concentrated the requests are in a few pages, and the number of unique IPs. A few heavy users or a broken loop can inflate this a lot.  This hints at the need for better analytics, but I don't have that yet.
+
+## Does the original thesis hold any more?
+
+My original thesis was that documentation should mirror the ways that humans learn.  This model comes from Stuart and Hubert Dreyfus, who studied [how people acquire skills](https://apps.dtic.mil/dtic/tr/fulltext/u2/a084551.pdf), including US Air Force pilots, in 1980.  The psychology has not changed, but the audience has. Agents are context-free about your project, however capable they are in general. They are a "beginner" on your tech, so a reader-appropriate path still matters.
+
+## How should your documentation change?
+
+The phases model learners, not agents. An agent doesn't progress from novice to master. It arrives with broad competence and a specific task. The better taxonomy for agents is by task type: tutorial, how-to, explanation and reference. This is a typical [Diátaxis framework](https://diataxis.fr/). The five-stage mapping (video for beginners, API reference for masters) was always my best guess based on experience with large-scale documentation projects.
+
+The best documentation is still one that is structured to support the reader's task, but the tasks are different for agents than for humans.  The agent's task is to complete a specific goal, not to learn a skill.
+
+A common agent failure is hallucinated or outdated APIs. The fix is accurate, version-matched reference and tested samples. Those are my "master" and "advanced" phases, and agents are their heaviest consumers. The earlier phases still matter, but mostly as concise gotchas and best practices.
+
+If you aren't careful, you will miss the human feedback loop.
+
+- Novices used to become intermediates because something broke and they had to understand it. Agents remove that friction, so more people may stay stuck at "cut and paste."
+- That means fewer advanced users, fewer good bug reports and fewer contributors.
+- [Tailwind's docs-traffic and revenue decline](https://sderosiaux.substack.com/p/tailwinds-80-revenue-collapse-what) is a cautionary example of the problem.
+
+This is actually a strategic risk to open source.  In the AI era, lots of open-source projects will simply cease to be maintained because they don't have enough contributors and existing maintainers get tired (which is also fueled by AI contributions).
+
+## What do I recommend for your documentation?
+
+We still need documentation, but we have a new audience that has to be considered.
+
+1. **Publish Markdown Documentation**: Cloudflare's [Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/) does content negotiation, serving markdown when a client asks for it. Also add predictable `.md` URLs alongside the `.html` URLs. Agents already cope with HTML, so this is an efficiency gain, not a gate. Tools like [Claude Code's web fetch](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool) pass pages through a summarisation process, so clean, well-structured pages preserve fidelity.
+
+2. **Publish samples on GitHub**: Agents clone and grep well, and public repos feed future training data. The risk is that agents copy samples heavily, so a stale sample gets replicated at scale. Run sample tests in CI on a schedule (for example nightly) and pin dependency versions. Tests that run only on push won't catch upstream breakage.
+
+3. **Publish skills sparingly.** Skills are not a reliable way to deliver documentation. A [Vercel evaluation of Next.js 16 APIs](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) found that a compressed 8KB docs index in `AGENTS.md` passed 100% of tasks, while skills peaked at 79% even with explicit instructions to use them. Without those instructions, skills did no better than having no documentation at all. A separate arXiv study ([Jiang et al., August 2026](https://arxiv.org/html/2608.14036v1)) found that skill retrieval gets much worse as the pool grows, with precision falling from 29.6% to 3.3% as it grew from 5 to 100 skills. For most projects, start with `AGENTS.md` or a version-matched docs index, and add skills only where you have measured a benefit.
+
+4. **MCP servers are less useful**: Users have to install and configure an MCP server, and tool definitions eat context. Third-party indexers like [Context7](https://context7.com/) already cover public docs (but it's worth ensuring this is the case), and tools like Cloudflare [Search for Agents](https://developers.cloudflare.com/ai-search/how-to/search-for-agents/) can provide benefit as well. It's worth producing an MCP server if you have a large doc set that needs search, many versions, or actions beyond reading.  Most open-source projects do not fall into this category, so the MCP server is likely a maintenance burden with little benefit.
+
+5. **Publish docs inside your package**: Agents can read local files and will research inside package directories like `node_modules`.  Good typings, JSDoc, and error messages that say how to fix a problem go a long way to improving agentic use of your project.
+
+6. **Add analytics to your docs site**: JavaScript-based analytics (Google Analytics and similar) won't see agents, because agents don't run JavaScript. Make sure you can access the server or CDN logs. Cloudflare's Markdown for Agents dashboard shows top user agents and pages converted, but queries cover only seven days of history, so make sure you use [LogPush](https://developers.cloudflare.com/logs/logpush/) to store the logs for longer periods. The pages agents fetch, and the 404s they hit, are the new "what are users confused about" data.  You should prioritise filling in gaps - especially the 404s, as they are the most actionable.  If you have a large doc set, consider a "docs" issue page that lists the most common 404s and asks for help filling them in.
+
+## The new documentation set
+
+Based on this new information and thinking, I'd structure a documentation set like this:
+
+1. **A Quickstart with a written and video guide**: Agents use the written guide to learn how to scaffold the project or integrate your library into their code.  The video is for humans, and it should be short and to the point.  This is meant to be a "quick win" for both humans and agents, so it should be easy to find and easy to follow.
+
+2. **A Reference with versioned API docs**: Agents need accurate, versioned reference.  Humans need it too, but they can cope with a little bit of drift.  The reference should be structured to support the agent's task, not the human's learning path.
+
+3. **A solid set of samples**: A single "hello world" sample is not enough.  You need a set of samples that cover the most common use cases, and you need to keep them up-to-date. Each sample should show off one technique, and it should be tested in CI.  Agents will copy and paste these samples, so they need to be correct and up-to-date.  Humans will read them too, but they can cope with a little bit of drift.  A "kitchen sink" sample is sometimes a good idea, but it is less useful to agents than a set of focused samples.
+
+4. **A set of task-specific how-to guides**: These are the "how do I do X" guides that agents will use to complete specific tasks.  They should be concise, focused, and easy to follow. Do not put multiple tasks in the same document.  If the guides change between versions, you must version the guides in the same way that you version the API reference.
+
+5. **A set of best practices and gotchas**: These are the "do X, never Y" guides that agents will use to avoid common pitfalls.  They should be concise, focused, and easy to follow.  If the guides change between versions, you must version the guides in the same way that you version the API reference.  Consider publishing these as a skill, so that agents can invoke them directly.
+
+You may note that the original "Concepts" section is missing.  By the time a human reader has reached the point of needing the concepts section, they have switched over to using agents for development.  It's still useful for your human readers, but not a priority any longer.
+
+The new documentation set maps to the Dreyfus model and the Diátaxis framework, but the priority - what order should you produce this documentation - has changed.  I would prioritise the first three items to ensure that they are released at the same time as a new version of your project.  In an ideal world, all five items would be produced together, but the last two items are slower moving, so they can be released as a follow-on.
+
+## Final thoughts
+
+Documentation is still important, but the primary audience has changed.  Agents are now the primary consumers of documentation, and they have different needs than humans.  By structuring your documentation to support the agent's task, you can ensure that your project remains usable and maintainable in an agentic world.
+
+
+
