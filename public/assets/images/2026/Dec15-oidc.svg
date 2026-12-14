@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 412" role="img" aria-labelledby="title desc">
+  <title id="title">Two TLS connections, one signed access token</title>
+  <desc id="desc">The provider signs the token and the API verifies it. Both use RS256 today and can migrate to ML-DSA. The client receives and forwards the same token over separate TLS connections that can use hybrid ML-KEM.</desc>
+  <rect width="520" height="412" rx="14" fill="#f5f8fc"/>
+  <g fill="#e5efff" stroke="#255897" stroke-width="1.5">
+    <rect x="40" y="16" width="440" height="80" rx="10"/>
+    <rect x="40" y="166" width="440" height="80" rx="10" fill="white"/>
+    <rect x="40" y="316" width="440" height="80" rx="10"/>
+  </g>
+  <g fill="#10665d">
+    <path d="M85 96h4v54h7l-9 13-9-13h7zM85 246h4v54h7l-9 13-9-13h7z"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="18" fill="#162f51" text-anchor="middle">
+    <g font-weight="700" font-size="21">
+      <text x="260" y="48">Identity provider</text>
+      <text x="260" y="198">Client application</text>
+      <text x="260" y="348">API</text>
+    </g>
+    <text x="260" y="76">Signs the access token: RS256 → ML-DSA</text>
+    <text x="260" y="226">Sends the same token to the API</text>
+    <text x="260" y="376">Verifies the signature: RS256 → ML-DSA</text>
+    <g fill="#10665d" font-weight="600">
+      <text x="277" y="137">TLS key exchange: hybrid ML-KEM</text>
+      <text x="277" y="287">TLS key exchange: hybrid ML-KEM</text>
+    </g>
+  </g>
+</svg>
