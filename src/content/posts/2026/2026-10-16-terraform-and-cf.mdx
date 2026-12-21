@@ -11,7 +11,7 @@ In my [Birthday Week takeaways](/posts/2026/2026-10-09-birthday-week.html) artic
 
 ![Bringing Terraform and the cf CLI together](/assets/images/2026/Oct16-banner.jpg)
 
-The new `cloudflare.config.ts` format gives me a better place to put that plumbing. I've added a small facility to [`@adrianhall/cloudflare-toolkit`](https://adrianhall.github.io/cloudflare-toolkit/) to read Terraform outputs from the configuration itself. I've also [ported several demos](https://github.com/adrianhall/cf-demos) to try the pattern in real applications rather than just in a configuration example.
+The new `cloudflare.config.ts` format gives me a better place to put that plumbing. I've added a small facility to [`@adrianhall/cloudflare-toolkit`](https://adrianhall.github.io/cloudflare-toolkit/) to read Terraform outputs from the configuration itself. I've also [ported several demos](https://github.com/adrianhall/cf-demos/tree/fc26f86c58c7820e215291d254bc1d4096333368) to try the pattern in real applications rather than just in a configuration example.
 
 > **Bias announcement**: I work for Cloudflare, but not in its engineering or product departments. These are my own experiences with an open-beta CLI, not an official Cloudflare recommendation.
 
@@ -27,7 +27,7 @@ So how do I get that ID across the boundary?
 
 ## The Wrangler-era answer: generate the configuration
 
-In the older demos, I checked in a `wrangler.jsonc.tpl` file. Here is the important part of the [todo app's template](https://github.com/adrianhall/cf-demos/blob/main/wrangler-demos/todo-app/wrangler.jsonc.tpl), shortened for clarity:
+In the older demos, I checked in a `wrangler.jsonc.tpl` file. Here is the important part of the [todo app's template](https://github.com/adrianhall/cf-demos/blob/fc26f86c58c7820e215291d254bc1d4096333368/wrangler-demos/todo-app/wrangler.jsonc.tpl), shortened for clarity:
 
 ```jsonc
 {
@@ -139,7 +139,7 @@ export default defineConfig({
 });
 ```
 
-This is a condensed version of the [new todo demo](https://github.com/adrianhall/cf-demos/blob/main/cf-terraform-demos/todo/cloudflare.config.ts). The real configuration also contains assets, Access-related bindings, observability settings, and other Worker options.
+This is a condensed version of the [new todo demo](https://github.com/adrianhall/cf-demos/blob/fc26f86c58c7820e215291d254bc1d4096333368/cf-terraform-demos/todo/cloudflare.config.ts). The real configuration also contains assets, Access-related bindings, observability settings, and other Worker options.
 
 The difference is where the relationship lives. In the old version, `{{d1_database_id}}` was text in a template. In the new version, `values.d1DatabaseId` is part of the same TypeScript expression that declares the D1 binding. I can follow the value from Terraform output name to binding without first finding a generated file.
 
