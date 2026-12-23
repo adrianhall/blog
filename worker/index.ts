@@ -39,13 +39,30 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
+// RFC 8288 links that let agents discover resources from the homepage.
+const HOMEPAGE_LINKS = [
+  '</about.html>; rel="describedby"; type="text/html"',
+  '</feed.json>; rel="alternate"; type="application/feed+json"',
+].join(', ');
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const isHomepage = url.pathname === '/';
     if (url.pathname.endsWith('/')) {
       url.pathname += 'index.html';
       request = new Request(url, request);
     }
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+
+    const isRead = request.method === 'GET' || request.method === 'HEAD';
+    // 304 is included so that revalidated browser caches pick up the header.
+    if (!isHomepage || !isRead || !(response.ok || response.status === 304)) {
+      return response;
+    }
+
+    const linked = new Response(response.body, response);
+    linked.headers.append('Link', HOMEPAGE_LINKS);
+    return linked;
   },
 };
