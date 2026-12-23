@@ -54,3 +54,15 @@ jobs:
           name: site-dist
           path: dist
           if-no-files-found: error
+
+      - name: Upload AI catalog manifests
+        # The main artifact excludes hidden paths. Opt in only for these
+        # two public files, not for other hidden files in dist.
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-ai-catalog
+          path: |
+            dist/.well-known/ai-catalog.json
+            dist/.well-known/ard.json
+          include-hidden-files: true
+          if-no-files-found: error

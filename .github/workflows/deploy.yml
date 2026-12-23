@@ -41,6 +41,21 @@ jobs:
           name: site-dist
           path: dist
 
+      - name: Download AI catalog manifests
+        uses: actions/download-artifact@v8
+        with:
+          name: site-ai-catalog
+          path: dist/.well-known
+
+      - name: Verify downloaded AI catalog manifests
+        run: |
+          for file in dist/.well-known/ai-catalog.json dist/.well-known/ard.json; do
+            if [ ! -f "$file" ] || [ ! -s "$file" ]; then
+              echo "Missing or empty catalog manifest: $file" >&2
+              exit 1
+            fi
+          done
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v4
         with:
