@@ -245,7 +245,18 @@ function checkInternalLinks(ctx) {
 // Check: markdown mirrors
 // ---------------------------------------------------------------------------
 // Every HTML page in dist/ must have a sibling `.md` file for content
-// negotiation (Accept: text/markdown) without site chrome or scripts.
+// negotiation (Accept: text/markdown) without site chrome or scripts, and
+// advertise the Search for Agents endpoint in YAML front matter.
+
+const EXPECTED_AGENT_FRONT_MATTER = [
+  '---',
+  'agent:',
+  '  instructions: "Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown."',
+  '  endpoint: "https://blog.adrianhall.uk/.well-known/search?q={query}"',
+  '  method: "GET"',
+  '  documentation: "https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"',
+  '---',
+].join('\n');
 
 function checkMarkdownMirrors(ctx) {
   const failures = [];
@@ -258,20 +269,25 @@ function checkMarkdownMirrors(ctx) {
       continue;
     }
     const md = readFileSync(mdFile, 'utf8');
-    if (md.trim().length === 0) {
+    if (!md.startsWith(`${EXPECTED_AGENT_FRONT_MATTER}\n\n`)) {
+      failures.push(`missing or invalid agent front matter: ${relMd}`);
+      continue;
+    }
+    const body = md.slice(EXPECTED_AGENT_FRONT_MATTER.length).trim();
+    if (body.length === 0) {
       failures.push(`empty markdown mirror: ${relMd}`);
       continue;
     }
-    if (md.includes('Skip to content')) {
+    if (body.includes('Skip to content')) {
       failures.push(`site chrome leaked into markdown: ${relMd}`);
     }
-    if (md.includes('Copy to clipboard')) {
+    if (body.includes('Copy to clipboard')) {
       failures.push(`Expressive Code copy button leaked into markdown: ${relMd}`);
     }
   }
 
   return {
-    summary: `${ctx.htmlFiles.length} HTML page(s) have non-empty .md siblings`,
+    summary: `${ctx.htmlFiles.length} HTML page(s) have non-empty .md siblings with agent front matter`,
     failures,
   };
 }

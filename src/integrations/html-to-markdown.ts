@@ -314,7 +314,37 @@ const processor = unified()
     rule: '-',
   });
 
-export function htmlToMarkdown(html: string): string {
+const AGENT_SEARCH_INSTRUCTIONS =
+  'Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.';
+const AGENT_SEARCH_METHOD = 'GET';
+const AGENT_SEARCH_DOCUMENTATION =
+  'https://developers.cloudflare.com/ai-search/how-to/search-for-agents/';
+
+function buildAgentFrontMatter(site: string): string {
+  // Append the query template outside URL() so `{query}` is not percent-encoded.
+  const endpoint = `${new URL('/.well-known/search', site).href}?q={query}`;
+  return [
+    '---',
+    'agent:',
+    `  instructions: ${JSON.stringify(AGENT_SEARCH_INSTRUCTIONS)}`,
+    `  endpoint: ${JSON.stringify(endpoint)}`,
+    `  method: ${JSON.stringify(AGENT_SEARCH_METHOD)}`,
+    `  documentation: ${JSON.stringify(AGENT_SEARCH_DOCUMENTATION)}`,
+    '---',
+  ].join('\n');
+}
+
+export interface HtmlToMarkdownOptions {
+  /** Canonical site origin used to emit the Search for Agents front-matter block. */
+  site?: string;
+}
+
+export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rendered = String(processor.processSync(html));
-  return rendered.replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  const body = rendered.replace(/\n{3,}/g, '\n\n').trim();
+  if (!options.site) {
+    return body ? `${body}\n` : '\n';
+  }
+  const frontMatter = buildAgentFrontMatter(options.site);
+  return body ? `${frontMatter}\n\n${body}\n` : `${frontMatter}\n`;
 }

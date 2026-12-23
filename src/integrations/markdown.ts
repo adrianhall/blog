@@ -21,16 +21,25 @@ function walkHtmlFiles(dir: string, out: string[] = []): string[] {
 }
 
 export default function markdownIntegration(): AstroIntegration {
+  let site: string | undefined;
+
   return {
     name: 'markdown-mirrors',
     hooks: {
+      'astro:config:done': ({ config }) => {
+        site = config.site;
+      },
       'astro:build:done': ({ dir, logger }) => {
+        if (!site) {
+          throw new Error('markdown-mirrors requires `site` to be configured in astro.config.mjs');
+        }
+
         const distDir = fileURLToPath(dir);
         const htmlFiles = walkHtmlFiles(distDir);
 
         for (const htmlFile of htmlFiles) {
           const html = readFileSync(htmlFile, 'utf8');
-          const md = htmlToMarkdown(html);
+          const md = htmlToMarkdown(html, { site });
           const mdFile = htmlFile.replace(/\.html$/, '.md');
           writeFileSync(mdFile, md, 'utf8');
         }
