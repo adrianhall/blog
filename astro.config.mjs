@@ -30,6 +30,15 @@ export default defineConfig({
     expressiveCode({
       plugins: [pluginLineNumbers()],
       defaultProps: { showLineNumbers: false },
+      shiki: {
+        // Workaround for shiki 4.8.x + @expressive-code/plugin-shiki 0.44.4:
+        // Shiki's `elixir` grammar (embedded by `markdown`) references
+        // `elixir-heex` in `embeddedLangsLazy`, but `elixir-heex` is an
+        // injection grammar omitted from `shiki/langs`'s `bundledLanguages`.
+        // Mapping it to `heex` resolves the embedded lookup without warnings
+        // or a direct dependency on `shiki`.
+        langAlias: { 'elixir-heex': 'heex' },
+      },
       // Default themes are `github-dark` + `github-light` (each theme's
       // `.type` is exactly 'dark' | 'light'). Selecting on `[data-theme='dark']`
       // / `[data-theme='light']` — instead of EC's default per-theme-name
