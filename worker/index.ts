@@ -35,6 +35,8 @@
 // `env.ASSETS.fetch()` still applies `not_found_handling: "404-page"` for
 // anything that doesn't resolve to a real file, worker-first or not.
 
+import { prefersMarkdown } from './accept';
+
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
@@ -48,27 +50,56 @@ const HOMEPAGE_LINKS = [
 // JSON Feed 1.1 recommends application/feed+json, but static assets infer
 // application/json from the .json extension.
 const JSON_FEED_CONTENT_TYPE = 'application/feed+json; charset=utf-8';
+const MARKDOWN_CONTENT_TYPE = 'text/markdown; charset=utf-8';
+
+function appendVary(headers: Headers, field: string): void {
+  const existing = headers.get('Vary');
+  if (!existing) {
+    headers.set('Vary', field);
+    return;
+  }
+  const tokens = existing.split(',').map((token) => token.trim().toLowerCase());
+  if (!tokens.includes(field.toLowerCase()) && !tokens.includes('*')) {
+    headers.append('Vary', field);
+  }
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const pathname = url.pathname;
-    if (pathname.endsWith('/')) {
-      url.pathname += 'index.html';
-      request = new Request(url, request);
-    }
-    const response = await env.ASSETS.fetch(request);
-
     const isRead = request.method === 'GET' || request.method === 'HEAD';
+    const isDirectoryRoute = pathname.endsWith('/');
+    const isHtmlFileRoute = pathname.endsWith('.html');
+    const isHtmlRoute = isDirectoryRoute || isHtmlFileRoute;
+    const wantsMarkdown = isRead && isHtmlRoute && prefersMarkdown(request.headers.get('Accept'));
+
+    let assetRequest = request;
+    if (isDirectoryRoute) {
+      url.pathname += wantsMarkdown ? 'index.md' : 'index.html';
+      assetRequest = new Request(url, request);
+    } else if (isHtmlFileRoute && wantsMarkdown) {
+      url.pathname = `${pathname.slice(0, -'.html'.length)}.md`;
+      assetRequest = new Request(url, request);
+    }
+
+    const response = await env.ASSETS.fetch(assetRequest);
+
     // 304 is included so that revalidated browser caches pick up updated headers.
     if (!isRead || !(response.ok || response.status === 304)) {
       return response;
     }
 
-    if (pathname === '/') {
-      const linked = new Response(response.body, response);
-      linked.headers.append('Link', HOMEPAGE_LINKS);
-      return linked;
+    if (isHtmlRoute) {
+      const negotiated = new Response(response.body, response);
+      appendVary(negotiated.headers, 'Accept');
+      if (wantsMarkdown && (response.ok || negotiated.headers.has('Content-Type'))) {
+        negotiated.headers.set('Content-Type', MARKDOWN_CONTENT_TYPE);
+      }
+      if (pathname === '/') {
+        negotiated.headers.append('Link', HOMEPAGE_LINKS);
+      }
+      return negotiated;
     }
 
     if (pathname === '/feed.json') {

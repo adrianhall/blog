@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import expressiveCode from 'astro-expressive-code';
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
+import markdownMirrors from './src/integrations/markdown';
 
 // https://astro.build/config
 export default defineConfig({
@@ -51,5 +52,6 @@ export default defineConfig({
       themeCssSelector: (theme) => `[data-theme='${theme.type}']`,
     }),
     mdx(),
+    markdownMirrors(),
   ],
 });
