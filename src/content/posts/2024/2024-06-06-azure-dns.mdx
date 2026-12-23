@@ -10,16 +10,12 @@ tags:
 
 Today, I'm continuing on the job of setting up a new blog.  I've now got three blog posts, so that's enough for me to consider what I need to do for production.  I don't have a domain yet, so this post is all about setting up the domain.
 
-
-
-
 This post is part of a sequence showing how to deploy a blog on Azure Static Web Apps:
 
 1. [Deploying Azure Static Web Apps](/posts/2024/2024-06-05-swa-deploy.html)
 2. [Configuring Azure DNS](/posts/2024/2024-06-06-azure-dns.html)
 3. [Configuring Static Web Apps Custom Domains](/posts/2024/2024-06-07-swa-dns.html)
 4. [Taking Static Web Apps to Production](/posts/2024/2024-06-08-swa-production.html)
-
 
 ## Step 1: Pick a name
 
@@ -59,17 +55,16 @@ I don't recommend adding the DNS zone resource itself to your bicep files. There
 > You can create the zone using bicep. The appropriate snippet of bicep is:
 > 
 > ```bicep showLineNumbers
-> module dnszone 'br/public:avm/res/network/dns-zone:0.3.0' = \{
->   name: 'dnszone-$\{resourceToken\}'
+> module dnszone 'br/public:avm/res/network/dns-zone:0.3.0' = {
+>   name: 'dnszone-${resourceToken}'
 >   scope: rg
->   params: \{
+>   params: {
 >     name: zoneName
 >     location: 'global'
 >     tags: tags
->   \}
-> \}
->
-```
+>   }
+> }
+> ```
 > 
 > You have to specify the zone name (generally as a parameter) and the resource token (as a variable).  I also recommend using resource locks on your domains (so you don't accidentally delete them).
 
