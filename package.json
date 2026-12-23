@@ -22,7 +22,7 @@
     "@astrojs/rss": "^4.0.20",
     "astro": "^7.5.3",
     "astro-expressive-code": "^0.44.4",
-    "mermaid": "^12.3.0"
+    "mermaid": "^13.0.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
