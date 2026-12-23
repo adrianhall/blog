@@ -242,12 +242,48 @@ function checkInternalLinks(ctx) {
 }
 
 // ---------------------------------------------------------------------------
+// Check: markdown mirrors
+// ---------------------------------------------------------------------------
+// Every HTML page in dist/ must have a sibling `.md` file for content
+// negotiation (Accept: text/markdown) without site chrome or scripts.
+
+function checkMarkdownMirrors(ctx) {
+  const failures = [];
+
+  for (const htmlFile of ctx.htmlFiles) {
+    const mdFile = htmlFile.replace(/\.html$/, '.md');
+    const relMd = '/' + relative(ctx.dist, mdFile).split('\\').join('/');
+    if (!existsSync(mdFile) || !statSync(mdFile).isFile()) {
+      failures.push(`missing markdown mirror: ${relMd}`);
+      continue;
+    }
+    const md = readFileSync(mdFile, 'utf8');
+    if (md.trim().length === 0) {
+      failures.push(`empty markdown mirror: ${relMd}`);
+      continue;
+    }
+    if (md.includes('Skip to content')) {
+      failures.push(`site chrome leaked into markdown: ${relMd}`);
+    }
+    if (md.includes('Copy to clipboard')) {
+      failures.push(`Expressive Code copy button leaked into markdown: ${relMd}`);
+    }
+  }
+
+  return {
+    summary: `${ctx.htmlFiles.length} HTML page(s) have non-empty .md siblings`,
+    failures,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
 
 const CHECKS = [
   { name: 'route shape', run: checkRouteShape },
   { name: 'internal links & assets', run: checkInternalLinks },
+  { name: 'markdown mirrors', run: checkMarkdownMirrors },
 ];
 
 // ---------------------------------------------------------------------------

@@ -28,7 +28,12 @@
     "@astrojs/check": "^0.9.12",
     "@expressive-code/plugin-line-numbers": "^0.44.4",
     "pagefind": "^1.6.0",
+    "rehype-parse": "^9.0.1",
+    "rehype-remark": "^10.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-stringify": "^11.0.0",
     "typescript": "^6.0.3",
+    "unified": "^11.0.5",
     "wrangler": "^4.177.0"
   },
   "allowScripts": {
