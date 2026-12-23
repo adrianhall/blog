@@ -45,11 +45,14 @@ interface Env {
 const HOMEPAGE_LINKS = [
   '</about.html>; rel="describedby"; type="text/html"',
   '</feed.json>; rel="alternate"; type="application/feed+json"',
+  '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/ai-catalog+json"',
 ].join(', ');
 
-// JSON Feed 1.1 recommends application/feed+json, but static assets infer
-// application/json from the .json extension.
+// Static assets infer application/json from the .json extension, so the Worker
+// overrides Content-Type (and adds CORS where required) for typed JSON formats.
 const JSON_FEED_CONTENT_TYPE = 'application/feed+json; charset=utf-8';
+const AI_CATALOG_CONTENT_TYPE = 'application/ai-catalog+json; charset=utf-8';
+const AI_CATALOG_PATHS = new Set(['/.well-known/ai-catalog.json', '/.well-known/ard.json']);
 const MARKDOWN_CONTENT_TYPE = 'text/markdown; charset=utf-8';
 
 function appendVary(headers: Headers, field: string): void {
@@ -106,6 +109,13 @@ export default {
       const feed = new Response(response.body, response);
       feed.headers.set('Content-Type', JSON_FEED_CONTENT_TYPE);
       return feed;
+    }
+
+    if (AI_CATALOG_PATHS.has(pathname)) {
+      const catalog = new Response(response.body, response);
+      catalog.headers.set('Content-Type', AI_CATALOG_CONTENT_TYPE);
+      catalog.headers.set('Access-Control-Allow-Origin', '*');
+      return catalog;
     }
 
     return response;

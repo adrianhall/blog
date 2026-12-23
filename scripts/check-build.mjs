@@ -110,6 +110,8 @@ const FILE_ROUTES = [
   'feed.json',
   'sitemap.xml',
   'robots.txt',
+  '.well-known/ai-catalog.json',
+  '.well-known/ard.json',
   'feed/by_tag/react_native.xml', // RAW tag name in feed filename
   'pagefind/pagefind.js', // search index
 ];
@@ -293,6 +295,129 @@ function checkMarkdownMirrors(ctx) {
 }
 
 // ---------------------------------------------------------------------------
+// Check: AI Catalog / ARD manifests
+// ---------------------------------------------------------------------------
+// Validates /.well-known/ai-catalog.json and /.well-known/ard.json against the
+// AI Catalog v0.9 / ARD v1.0 structural and discovery requirements, plus the
+// robots.txt Agentmap directive.
+
+const URN_AIR_RE = /^urn:air:blog\.adrianhall\.uk:[a-z0-9./_-]+(?::[a-z0-9._-]+)?$/;
+const MEDIA_TYPE_RE = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i;
+
+function checkAiCatalog(ctx) {
+  const failures = [];
+  const primaryPath = join(ctx.dist, '.well-known', 'ai-catalog.json');
+  const aliasPath = join(ctx.dist, '.well-known', 'ard.json');
+  const robotsPath = join(ctx.dist, 'robots.txt');
+
+  if (!existsSync(primaryPath) || !statSync(primaryPath).isFile()) {
+    return { summary: 'missing /.well-known/ai-catalog.json', failures: ['missing /.well-known/ai-catalog.json'] };
+  }
+  if (!existsSync(aliasPath) || !statSync(aliasPath).isFile()) {
+    return { summary: 'missing /.well-known/ard.json', failures: ['missing /.well-known/ard.json'] };
+  }
+
+  const primaryRaw = readFileSync(primaryPath, 'utf8');
+  const aliasRaw = readFileSync(aliasPath, 'utf8');
+  if (primaryRaw !== aliasRaw) {
+    failures.push('/.well-known/ai-catalog.json and /.well-known/ard.json must be identical');
+  }
+
+  let manifest;
+  try {
+    manifest = JSON.parse(primaryRaw);
+  } catch (err) {
+    failures.push(`invalid JSON in /.well-known/ai-catalog.json: ${err instanceof Error ? err.message : String(err)}`);
+    return { summary: 'invalid manifest JSON', failures };
+  }
+
+  if (manifest.specVersion !== '0.9') {
+    failures.push(`expected specVersion "0.9", got ${JSON.stringify(manifest.specVersion)}`);
+  }
+  if (!manifest.host || typeof manifest.host !== 'object') {
+    failures.push('missing host object');
+  } else {
+    if (typeof manifest.host.displayName !== 'string' || !manifest.host.displayName.trim()) {
+      failures.push('host.displayName must be a non-empty string');
+    }
+    if (typeof manifest.host.identifier !== 'string' || !manifest.host.identifier.trim()) {
+      failures.push('host.identifier must be a non-empty string');
+    }
+  }
+
+  const entries = Array.isArray(manifest.entries) ? manifest.entries : null;
+  if (!entries || entries.length === 0) {
+    failures.push('entries must be a non-empty array');
+  } else {
+    const seenIds = new Set();
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const prefix = `entries[${i}]`;
+      if (!entry || typeof entry !== 'object') {
+        failures.push(`${prefix} must be an object`);
+        continue;
+      }
+
+      if (typeof entry.identifier !== 'string' || !URN_AIR_RE.test(entry.identifier)) {
+        failures.push(`${prefix}.identifier invalid: ${JSON.stringify(entry.identifier)}`);
+      } else {
+        if (seenIds.has(entry.identifier)) {
+          failures.push(`${prefix}.identifier duplicate: ${entry.identifier}`);
+        }
+        seenIds.add(entry.identifier);
+      }
+
+      if (typeof entry.displayName !== 'string' || !entry.displayName.trim()) {
+        failures.push(`${prefix}.displayName must be a non-empty string`);
+      }
+
+      if (typeof entry.type !== 'string' || !MEDIA_TYPE_RE.test(entry.type)) {
+        failures.push(`${prefix}.type must be a media type: ${JSON.stringify(entry.type)}`);
+      }
+
+      const hasUrl = Object.prototype.hasOwnProperty.call(entry, 'url') && entry.url !== undefined;
+      const hasData = Object.prototype.hasOwnProperty.call(entry, 'data') && entry.data !== undefined;
+      if (hasUrl === hasData) {
+        failures.push(`${prefix} must have exactly one of url or data`);
+      } else if (hasUrl) {
+        try {
+          const parsed = new URL(entry.url);
+          if (parsed.protocol !== 'https:') {
+            failures.push(`${prefix}.url must use https: ${entry.url}`);
+          }
+        } catch {
+          failures.push(`${prefix}.url is not a valid URL: ${JSON.stringify(entry.url)}`);
+        }
+      }
+
+      const queries = entry.representativeQueries;
+      if (
+        !Array.isArray(queries) ||
+        queries.length < 2 ||
+        queries.length > 5 ||
+        queries.some((q) => typeof q !== 'string' || !q.trim())
+      ) {
+        failures.push(`${prefix}.representativeQueries must contain 2-5 non-empty strings`);
+      }
+    }
+  }
+
+  if (existsSync(robotsPath)) {
+    const robots = readFileSync(robotsPath, 'utf8');
+    if (!/^Agentmap:\s+https:\/\/blog\.adrianhall\.uk\/\.well-known\/ai-catalog\.json$/m.test(robots)) {
+      failures.push('robots.txt missing expected Agentmap directive');
+    }
+  } else {
+    failures.push('missing /robots.txt');
+  }
+
+  return {
+    summary: `${entries ? entries.length : 0} catalog entry/entries validated across ai-catalog.json & ard.json`,
+    failures,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
 
@@ -300,6 +425,7 @@ const CHECKS = [
   { name: 'route shape', run: checkRouteShape },
   { name: 'internal links & assets', run: checkInternalLinks },
   { name: 'markdown mirrors', run: checkMarkdownMirrors },
+  { name: 'ai catalog', run: checkAiCatalog },
 ];
 
 // ---------------------------------------------------------------------------
