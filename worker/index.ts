@@ -45,24 +45,38 @@ const HOMEPAGE_LINKS = [
   '</feed.json>; rel="alternate"; type="application/feed+json"',
 ].join(', ');
 
+// JSON Feed 1.1 recommends application/feed+json, but static assets infer
+// application/json from the .json extension.
+const JSON_FEED_CONTENT_TYPE = 'application/feed+json; charset=utf-8';
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const isHomepage = url.pathname === '/';
-    if (url.pathname.endsWith('/')) {
+    const pathname = url.pathname;
+    if (pathname.endsWith('/')) {
       url.pathname += 'index.html';
       request = new Request(url, request);
     }
     const response = await env.ASSETS.fetch(request);
 
     const isRead = request.method === 'GET' || request.method === 'HEAD';
-    // 304 is included so that revalidated browser caches pick up the header.
-    if (!isHomepage || !isRead || !(response.ok || response.status === 304)) {
+    // 304 is included so that revalidated browser caches pick up updated headers.
+    if (!isRead || !(response.ok || response.status === 304)) {
       return response;
     }
 
-    const linked = new Response(response.body, response);
-    linked.headers.append('Link', HOMEPAGE_LINKS);
-    return linked;
+    if (pathname === '/') {
+      const linked = new Response(response.body, response);
+      linked.headers.append('Link', HOMEPAGE_LINKS);
+      return linked;
+    }
+
+    if (pathname === '/feed.json') {
+      const feed = new Response(response.body, response);
+      feed.headers.set('Content-Type', JSON_FEED_CONTENT_TYPE);
+      return feed;
+    }
+
+    return response;
   },
 };
