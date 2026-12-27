@@ -17,7 +17,7 @@ const { posts } = Astro.props;
     posts.map((post) => (
       <li>
         <time datetime={getPostDate(post).toISOString()}>
-          {getPostDate(post).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+          {getPostDate(post).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
         </time>
         <div class="post-card__body">
           <h2>

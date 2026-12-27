@@ -33,7 +33,7 @@ const canonicalUrl = new URL(path, Astro.site).toString();
       <h1 class="page-title">{title}</h1>
       <p class="post-meta">
         <time datetime={date.toISOString()}>
-          {date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+          {date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
         </time>
         <span aria-hidden="true">·</span>
         <span>{minutes} min read</span>
@@ -61,7 +61,7 @@ const canonicalUrl = new URL(path, Astro.site).toString();
       <h2>About this post</h2>
       <dl>
         <dt>Published</dt>
-        <dd>{date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</dd>
+        <dd>{date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</dd>
         <dt>Reading time</dt>
         <dd>{minutes} min</dd>
         {
