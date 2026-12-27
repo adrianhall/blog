@@ -9,7 +9,7 @@ export async function GET(context: APIContext) {
   const site = (context.site ?? new URL('https://blog.adrianhall.uk')).toString().replace(/\/$/, '');
   const posts = await getSortedPosts();
 
-  const staticPaths = ['/', '/posts/', '/tags/', '/categories/', '/privacy.html'];
+  const staticPaths = ['/', '/posts/', '/tags/', '/categories/', '/about.html', '/privacy.html'];
   const taxonomyPaths = [
     ...getTags(posts).map((t) => `/tags/${t.slug}/`),
     ...getCategories(posts).map((c) => `/categories/${c.slug}/`),
