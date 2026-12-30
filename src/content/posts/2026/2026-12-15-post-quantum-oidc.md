@@ -13,7 +13,6 @@ By now, you've probably heard [why we need post-quantum cryptography (PQC) for T
 
 ![Authentication Tokens in a Post-Quantum World](/assets/images/2026/Dec15-banner.jpg)
 
-
 If you're using signed or encrypted JWTs, it depends on how they're signed or encrypted.  Before I change anything on my identity provider, I need to know which keys I'm using and what they're protecting.
 
 ## What are you using today?
